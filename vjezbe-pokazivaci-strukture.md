@@ -1,4 +1,4 @@
-# Vježbe: pokazivači i strukture (v01–v07)
+# Vježbe: pokazivači i strukture (v01–v10)
 
 Set za samostalno vježbanje. Radi redom — svaka vježba koristi znanje iz
 prethodne. Rješenja nisu uključena: cilj je da svako napiše svoje.
@@ -246,5 +246,43 @@ Ermin, 1. godina, prosjek 8.60
 
 ---
 
-*Vježba v10 (vraćanje adrese iz funkcije) dodaje se nakon što ove tri
-ovladaju — tada je spreman za ispitne zadatke.*
+### v10 — Funkcija vraća ADRESU (koji je bolji?)
+
+**Zadatak:** dva studenta unesena kroz `upisiStudenta(&s)` iz v09.
+Funkcija `bolji(struct student *s1, struct student *s2)` prima dvije
+adrese, usporedjuje prosjeke kroz strijelu i VRACA ADRESU onog s vecim
+prosjekom; kad su jednaki vraca `0`. U `main`u rezultat se hvata u
+`struct student *p` i ispisuje kroz `p->ime`, `p->prosjek`.
+
+**Očekivani ispis (s1 = Amina 8.75, s2 = Ermin 7.5):**
+```
+Bolji student je:
+Amina sa prosjekom od 8.75
+```
+
+**Pomoći:**
+- tip povratne vrijednosti je pokazivač: `struct student *bolji(...)`
+- unutra se vraca adresa koja je vec u parametru: `return s1;`
+- `0` kao povratna adresa = "nema rezultata" (NULL, C-idioma)
+- u `main`u rezultat hvata istog tipa pokazivac:
+  `struct student *p = bolji(&s1, &s2);`
+- provjera ide na ADRESU, bez zvjezdice: `if (p != 0)`
+  - zvjezdica na `*p` ovdje RUŠI program kad je p jednako 0
+  - ne smijes ici na adresu koja ne postoji
+- `true`/`false` u C-u NE POSTOJE bez `#include <stdbool.h>`;
+  provjera pokazivaca se radi s `if (p)` ili `if (p != 0)`
+
+**Tabela odluke za zvjezdicu (pravilo br. 1):**
+
+| Situacija | Zapis |
+|---|---|
+| citam/upisujem vrijednost na adresi | `*p` |
+| poredim adrese / provjeravam postoji li | `p` (bez zvjezdice!) |
+| saljem adrese u funkciju | `&a, &b` |
+| struktura kroz pokazivac | `s->polje`, adresa polja: `&s->polje` |
+| struktura direktno | `s.polje` |
+
+---
+
+*Ovim je kompletan krug pokazivaca i struktura — spreman si za
+ispitne zadatke 1–15, gdje se ove tehnike koriste svaki dan.*
