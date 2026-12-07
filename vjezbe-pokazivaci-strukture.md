@@ -196,5 +196,55 @@ Funkcija samo čita vrijednost?              → kopija, šalje se direktno
 
 ---
 
-*Vježbe v08–v10 (pokazivač na strukturu, unos kroz pokazivač, vraćanje
-adrese) dodaju se nakon što ovih 7 ovladaš.*
+## KRUG 3 — pokazivač na strukturu
+
+### v08 — Promjena strukture kroz pokazivač
+
+**Zadatak:** u `main`u jedan student upisan ručno (Ermin, 1, 7.5), ispis
+prije. Funkcija `upisiGodinu(struct student *s, int nova)` prima ADRESU
+strukture i novu godinu, i upisuje novu godinu u polje. Poslije poziva
+opet ispis — godina je promijenjena, prosjek ostao isti.
+
+**Očekivani ispis:**
+```
+Ermin, 1. godina, prosjek 8.60
+Ermin, 2. godina, prosjek 8.60
+```
+
+**Pomoći:**
+- parametar je pokazivač na strukturu: `struct student *s`
+- u pozivu ide adresa: `upisiGodinu(&s, 2);`
+- JEDINA nova stvar: kod pokazivača na strukturu polje se otvara
+  STRIJELOM, ne točkom:
+  - `s.godine = 2;`  → s je struktura
+  - `s->godine = 2;` → s je pokazivač na strukturu
+- ako funkciji pošalješ strukturu bez `&`, mijenja kopiju i ništa ne
+  promijeni — kao u v02
+
+---
+
+### v09 — Čitav unos kroz pokazivač
+
+**Zadatak:** funkcija `unesi(struct student *s)` radi SAV unos s
+tastature (ime, godina, prosjek). Funkcija `ispisi(struct student s)`
+ispisuje (kopija, iz v07). U `main`u samo tri linije: deklaracija,
+`unesi(&s);`, `ispisi(s);`
+
+**Očekivani ispis (uz unos Ermin, 1, 8.6):**
+```
+Ermin, 1. godina, prosjek 8.60
+```
+
+**Pomoći:**
+- ovo je SRŽ tehnike iz ispitnih zadataka: unos kroz pokazivač,
+  ispis po vrijednosti
+- unutar funkcije sve se pise strijelom:
+  - `scanf(" %19[^\n]", s->ime);`   ← BEZ `&`, niz je već adresa
+  - `scanf("%d", &s->godine);`      ← uz `&`, broj traži adresu
+  - `scanf("%lf", &s->prosjek);`    ← uz `&`, double traži adresu
+- zapamti par: `&s->polje` = adresa polja kroz pokazivač
+
+---
+
+*Vježba v10 (vraćanje adrese iz funkcije) dodaje se nakon što ove tri
+ovladaju — tada je spreman za ispitne zadatke.*
