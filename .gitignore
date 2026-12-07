@@ -1,0 +1,7 @@
+# izlazne datoteke kompajlera
+*.exe
+*.o
+*.obj
+
+# VS Code podešavanje
+.vscode/
