@@ -8,6 +8,17 @@ title: C — pokazivači i strukture (vodič)
 Vodič + vježbe za ovladavanje pokazivačima i strukturama u jeziku C,
 napravljen kroz rješavanje ispitnih i laboratorijskih zadataka.
 
+## 🎮 Interaktivna stranica
+
+**[Otvori interaktivnu stranicu](interaktivna.html)** — klik-korak simulacije:
+
+- memorija i pokazivači (gradi program klik po klik, gledaj kutije)
+- funkcije: kopije vs adrese (isti poziv, dva ishoda)
+- struktura: točka vs strijela
+- niz struktura (fioka po student)
+- sortiranje animirano korak po korak
+- kviz sa objašnjenjima
+
 ## Šta ovdje ima
 
 - **[Vodič: pokazivači i strukture](vodic-pokazivaci-strukture.md)** —

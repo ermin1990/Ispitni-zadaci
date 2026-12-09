@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C Interaktivno — pokazivači i strukture</title>
+<style>
+:root {
+  --bg:#0f1420; --panel:#1a2233; --panel2:#232d44; --line:#34405e;
+  --txt:#e8ecf5; --dim:#93a0b8; --acc:#4da3ff; --ok:#4ade80; --bad:#f87171;
+  --warn:#fbbf24; --mem:#2b3550; --ptr:#f472b6;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--txt); font-family:'Segoe UI',system-ui,sans-serif; line-height:1.5; }
+header { background:linear-gradient(135deg,#16203a,#1a2a4a); padding:24px 16px; text-align:center; border-bottom:2px solid var(--line); }
+header h1 { font-size:1.5em; color:var(--acc); }
+header p { color:var(--dim); margin-top:4px; }
+nav { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; padding:12px; background:var(--panel); position:sticky; top:0; z-index:10; border-bottom:1px solid var(--line); }
+nav button { background:var(--panel2); color:var(--dim); border:1px solid var(--line); padding:8px 14px; border-radius:8px; cursor:pointer; font-size:.92em; }
+nav button.active { background:var(--acc); color:#08111f; font-weight:600; }
+nav button:hover { color:var(--txt); }
+main { max-width:900px; margin:0 auto; padding:20px 16px 60px; }
+section.tab { display:none; }
+section.tab.active { display:block; }
+h2 { color:var(--acc); margin:18px 0 10px; font-size:1.25em; }
+h3 { color:var(--txt); margin:14px 0 6px; font-size:1.05em; }
+p.lede { color:var(--dim); margin-bottom:14px; }
+.box { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin:12px 0; }
+.hint { background:#16203a; border-left:4px solid var(--warn); padding:10px 14px; border-radius:6px; margin:10px 0; color:#d8cfa8; font-size:.93em; }
+.console { background:#0a0e18; border:1px solid var(--line); border-radius:8px; padding:12px; font-family:Consolas,monospace; font-size:.92em; color:#9ff5b0; min-height:70px; margin-top:12px; white-space:pre-wrap; }
+.console .lbl { color:var(--dim); }
+button.act { background:var(--acc); color:#08111f; border:none; padding:9px 16px; border-radius:8px; cursor:pointer; font-weight:600; margin:4px 4px 4px 0; font-size:.9em; }
+button.act:disabled { opacity:.35; cursor:not-allowed; }
+button.act.ghost { background:transparent; color:var(--acc); border:1px solid var(--acc); }
+button.act.reset { background:var(--panel2); color:var(--dim); border:1px solid var(--line); }
+.memory { display:flex; gap:26px; justify-content:center; margin:16px 0; flex-wrap:wrap; }
+.memcell { width:170px; text-align:center; }
+.memcell .label { color:var(--dim); font-size:.85em; margin-bottom:4px; }
+.memcell .addr { font-family:Consolas,monospace; font-size:.72em; color:var(--ptr); }
+.memcell .val { background:var(--mem); border:2px solid var(--line); border-radius:10px; padding:14px 6px; font-family:Consolas,monospace; font-size:1.35em; transition:all .3s; }
+.memcell .val.hot { border-color:var(--acc); background:#20406a; }
+.memcell .val.ptrhot { border-color:var(--ptr); background:#4a2545; }
+.memcell .val.empty { color:#5b6780; }
+code.inline { background:var(--panel2); padding:2px 7px; border-radius:5px; font-family:Consolas,monospace; color:#ffd28a; font-size:.95em; }
+.arrow { color:var(--ptr); font-size:1.6em; text-align:center; margin:2px 0; }
+.structbox { display:inline-block; background:var(--mem); border:2px solid var(--line); border-radius:12px; overflow:hidden; margin:8px; vertical-align:top; }
+.structbox .title { background:var(--panel2); color:var(--dim); padding:4px 12px; font-size:.8em; text-align:center; }
+.structbox .field { padding:8px 14px; border-top:1px solid var(--line); font-family:Consolas,monospace; display:flex; justify-content:space-between; gap:16px; min-width:210px; }
+.structbox .field .fname { color:var(--dim); }
+.structbox .field.hot { background:#20406a; }
+.row { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start; }
+.studentcard { background:var(--mem); border:2px solid var(--line); border-radius:10px; padding:10px 14px; font-family:Consolas,monospace; min-width:150px; transition:all .35s; }
+.studentcard .nm { color:var(--acc); font-weight:bold; }
+.studentcard .pts { color:var(--dim); font-size:.9em; }
+.studentcard .sum { color:#ffd28a; font-size:1.15em; font-weight:bold; }
+.studentcard.compare { border-color:var(--warn); }
+.studentcard.swap { border-color:var(--ptr); transform:translateY(-6px); }
+.studentcard.sorted { border-color:var(--ok); }
+.steps { font-family:Consolas,monospace; font-size:.88em; color:var(--dim); margin-top:8px; }
+.steps b { color:var(--txt); }
+.quizq { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:12px 0; }
+.quizq .q { margin-bottom:8px; }
+.quizq button { background:var(--panel2); border:1px solid var(--line); color:var(--txt); padding:7px 14px; border-radius:8px; cursor:pointer; margin:3px 6px 0 0; font-size:.9em; }
+.quizq button.correct { background:#14532d; border-color:var(--ok); color:#bbf7d0; }
+.quizq button.wrong { background:#7f1d1d; border-color:var(--bad); color:#fecaca; }
+.quizq .exp { display:none; margin-top:8px; font-size:.9em; color:var(--dim); border-top:1px solid var(--line); padding-top:8px; }
+.tablenote { color:var(--dim); font-size:.9em; margin-top:6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>C Interaktivno</h1>
+  <p>Pokazivači i strukture — klikni, promijeni, vidi šta se dešava u memoriji</p>
+</header>
+
+<nav>
+  <button class="active" data-tab="t1">Memorija &amp; pokazivači</button>
+  <button data-tab="t2">Funkcije: kopije vs adrese</button>
+  <button data-tab="t3">Struktura: . vs -&gt;</button>
+  <button data-tab="t4">Niz struktura</button>
+  <button data-tab="t5">Sortiranje (bubble)</button>
+  <button data-tab="t6">Kviz</button>
+</nav>
+
+<main>
+
+<!-- ================= TAB 1 ================= -->
+<section class="tab active" id="t1">
+  <h2>Memorija i pokazivači</h2>
+  <p class="lede">Svaka varijabla je <b>kutija u memoriji</b>: ima sadržaj i adresu.
+  Pokazivač je kutija koja čuva <b>adresu druge kutije</b>.
+  <code class="inline">&amp;x</code> = "gdje stoji x", <code class="inline">*p</code> = "idi tamo gdje p pokazuje".</p>
+
+  <div class="box">
+    <h3>Igra: gradi program korak po korak</h3>
+    <div class="memory">
+      <div class="memcell">
+        <div class="label">varijabla x</div>
+        <div class="addr">adresa: 0x1000</div>
+        <div class="val empty" id="xcell">—</div>
+      </div>
+      <div class="arrow" id="arr1" style="visibility:hidden">⟶ pokazuje na</div>
+      <div class="memcell">
+        <div class="label">pokazivač p</div>
+        <div class="addr">sadržaj p</div>
+        <div class="val empty" id="pcell">—</div>
+      </div>
+    </div>
+
+    <div>
+      <button class="act" id="s1" onclick="st1()">int x = 5;</button>
+      <button class="act" id="s2" onclick="st2()" disabled>int *p = &amp;x;</button>
+      <button class="act" id="s3" onclick="st3()" disabled>printf("%d", *p);</button>
+      <button class="act" id="s4" onclick="st4()" disabled>*p = 10;</button>
+      <button class="act" id="s5" onclick="st5()" disabled>printf("%d", x);</button>
+      <button class="act reset" onclick="r1()">Reset</button>
+    </div>
+
+    <div class="console" id="c1"><span class="lbl">— ispis konzole —</span></div>
+  </div>
+
+  <div class="hint">
+    <b>Kad sljedeći put zapneš, zapamti:</b> <code class="inline">p</code> bez zvjezdice = SAMO
+    adresa (broj gdje je kutija). <code class="inline">*p</code> = SADRŽAJ na toj adresi.
+    <code class="inline">*p = 10;</code> mijenja <code class="inline">x</code> — jer p pamti put do njega.
+  </div>
+</section>
+
+<!-- ================= TAB 2 ================= -->
+<section class="tab" id="t2">
+  <h2>Funkcije: kopije vs adrese</h2>
+  <p class="lede">Funkcija u C-u primа <b>kopije</b> parametara. Ako želi mijenjati tvoje
+  podatke, mora dobiti <b>adrese</b>. Probaj oba načina i uporedi!</p>
+
+  <div class="box">
+    <h3>Igra: zamijeni(a, b) — dva načina</h3>
+    <p>
+      Način: <button class="act ghost" id="md1" onclick="setMode('copy')">kopije: zamijeni(a, b)</button>
+      <button class="act ghost" id="md2" onclick="setMode('addr')">adrese: zamijeni(&amp;a, &amp;b)</button>
+    </p>
+
+    <div class="memory">
+      <div class="memcell">
+        <div class="label">u mainu: a</div>
+        <div class="val" id="ma">3</div>
+      </div>
+      <div class="memcell">
+        <div class="label">u mainu: b</div>
+        <div class="val" id="mb">7</div>
+      </div>
+      <div class="memcell">
+        <div class="label" id="f1lbl">u funkciji: prvi (kopija)</div>
+        <div class="val empty" id="f1">—</div>
+      </div>
+      <div class="memcell">
+        <div class="label" id="f2lbl">u funkciji: drugi (kopija)</div>
+        <div class="val empty" id="f2">—</div>
+      </div>
+    </div>
+
+    <div>
+      <button class="act" id="fstep" onclick="fnext()">Sljedeći korak funkcije</button>
+      <button class="act reset" onclick="freset()">Reset</button>
+    </div>
+    <div class="steps" id="fsteps">Izaberi način poziva gore, pa klikni "Sljedeći korak".</div>
+    <div class="console" id="c2"><span class="lbl">— ispis maina —</span></div>
+  </div>
+
+  <div class="hint">
+    <b>Zakon:</b> kad šalješ kopije, funkcija mijenja kopije (main ostaje 3 i 7).
+    Kad šalješ adrese, funkcija kroz <code class="inline">*</a</code> dolazi do pravih
+    kutija — i main dobio zamjenu. Zato v02–v04 sve rade sa <code class="inline">&amp;</code> i <code class="inline">*</code>.
+  </div>
+</section>
+
+<!-- ================= TAB 3 ================= -->
+<section class="tab" id="t3">
+  <h2>Struktura: <code style="font-size:1em">.</code> vs <code style="font-size:1em">-&gt;</code></h2>
+  <p class="lede">Struktura je kutija sa <b>odjeljcima</b>. Do odjeljka ideš TOČKOM.
+  Ako imaš pokazivač na strukturu — STRIJELOM.</p>
+
+  <div class="box">
+    <h3>Igra: upis u strukturu, na dva načina</h3>
+    <div class="row" style="justify-content:center">
+      <div>
+        <div class="structbox" id="sbx">
+          <div class="title">struct Student s</div>
+          <div class="field"><span class="fname">ime</span><span id="fime">—</span></div>
+          <div class="field"><span class="fname">godine</span><span id="fgod">—</span></div>
+          <div class="field"><span class="fname">prosjek</span><span id="fpro">—</span></div>
+        </div>
+        <div class="arrow" id="arr3" style="visibility:hidden">↑ pokazuje pokazivač p</div>
+        <div class="structbox" id="pbx" style="visibility:hidden">
+          <div class="title">struct Student *p</div>
+          <div class="field"><span class="fname">sadržaj</span><span>adresa od s</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <button class="act" onclick="ss1()">strcpy(s.ime, "Ermin");</button>
+      <button class="act" onclick="ss2()">s.godine = 1;</button>
+      <button class="act" onclick="ss3()">p = &amp;s;</button>
+      <button class="act" onclick="ss4()">p-&gt;prosjek = 8.75;</button>
+      <button class="act reset" onclick="ss5()">Reset</button>
+    </div>
+    <div class="steps" id="ssteps">Klikni korake: prvo direktno (točka), pa kroz pokazivač (strijela).</div>
+    <div class="console" id="c3"><span class="lbl">— ispis —</span></div>
+  </div>
+
+  <div class="hint">
+    <b>Obrazac ispitnih zadataka:</b> <code class="inline">unesi(&amp;s)</code> — funkcija prima
+    <code class="inline">struct Student *s</code> i pise STRIJELAMA; <code class="inline">ispisi(s)</code> —
+    kopija, samo čita, TOČKOM.
+  </div>
+</section>
+
+<!-- ================= TAB 4 ================= -->
+<section class="tab" id="t4">
+  <h2>Niz struktura</h2>
+  <p class="lede"><code class="inline">struct Student grupa[50];</code> je 50 fioke u redu.
+  Unos ide <b>jedna po jedna fioke</b>: <code class="inline">unesiStudenta(&amp;grupa[i]);</code>.
+  Ispis cijele grupe: petlja do <b>stvarnog</b> broja (n), ne do kapaciteta!</p>
+
+  <div class="box">
+    <h3>Igra: ubaci 3 studenta u grupe</h3>
+    <div class="row" id="gruparow" style="justify-content:center"></div>
+    <div>
+      <button class="act" onclick="gnext()">unesiStudenta(&amp;grupa[i]) — sljedeći</button>
+      <button class="act reset" onclick="greset()">Reset</button>
+    </div>
+    <div class="steps" id="gsteps">Petlja: for (i = 0; i &lt; n; i++) — n = 3</div>
+    <div class="console" id="c4"><span class="lbl">— u mainu —</span></div>
+  </div>
+
+  <div class="hint">
+    <b>Kapacitet 50 vs logička dužina 3:</b> rezervisano je 50 mjesta uvijek,
+    ali petlje idu do n. Ispis do kapaciteta = smeće u ispisu.
+  </div>
+</section>
+
+<!-- ================= TAB 5 ================= -->
+<section class="tab" id="t5">
+  <h2>Sortiranje (bubble) — korak po korak</h2>
+  <p class="lede">Bubble sort: prođi kroz niz, pa <b>susjede u pogrešnom redoslijedu zamijeni</b>.
+  Kod rang-liste: veći zbir ispred (opadajuće) → zamijeni kad je <code class="inline">s[j].ukupno &lt; s[j+1].ukupno</code>.
+  Zamijeni se <b>CIJELA struktura</b> — ime putuje s bodovima!</p>
+
+  <div class="box">
+    <h3>Igra: prođi kroz sortiranje 4 studenta</h3>
+    <div class="row" id="sortrow" style="justify-content:center"></div>
+    <div>
+      <button class="act" onclick="snext()">Sljedeće poređenje</button>
+      <button class="act" onclick="splay()">Automatski ▶</button>
+      <button class="act reset" onclick="sreset()">Reset</button>
+    </div>
+    <div class="steps" id="sortsteps">i = prolaz, j = poređenje susjeda</div>
+    <div class="console" id="c5"><span class="lbl">— zamjene: —</span></div>
+  </div>
+
+  <div class="hint">
+    <b>Skeleton uvijek isti, mijenja se samo USLOV:</b>
+    uzlazno <code class="inline">a[j] &gt; a[j+1]</code> · opadajuće
+    <code class="inline">a[j] &lt; a[j+1]</code> · teksten <code class="inline">strcmp(...) &gt; 0</code>.
+    Uslov je STROG, pa na jednakosti ne mijenja → raniji unos ostaje raniji (stabilno!).
+  </div>
+</section>
+
+<!-- ================= TAB 6 ================= -->
+<section class="tab" id="t6">
+  <h2>Kviz: provjeri se</h2>
+  <p class="lede">Odgovori bez gledanja u kod. Svako pitanje ima objašnjenje poslije odgovora.</p>
+
+  <div class="quizq">
+    <div class="q">1. Šta daje <code class="inline">&amp;x</code>?</div>
+    <button onclick="quiz(this,false,'e1')">sadržaj od x</button>
+    <button onclick="quiz(this,true,'e1')">adresu od x</button>
+    <div class="exp" id="e1"><code class="inline">&amp;</code> = "gdje stoji?" → adresa. <code class="inline">*p</code> = "idi tamo" → sadržaj. Jedno je put tamo, drugo put nazad.</div>
+  </div>
+
+  <div class="quizq">
+    <div class="q">2. Šta ispisuje <code class="inline">printf("%d", *p);</code> ako <code class="inline">p = &amp;x</code> i <code class="inline">x = 5</code>?</div>
+    <button onclick="quiz(this,true,'e2')">5</button>
+    <button onclick="quiz(this,false,'e2')">adresu od x</button>
+    <div class="exp" id="e2"><code class="inline">*p</code> prati adresu u p i čita sadržaj → 5. Bez zvjezdice ispisala bi se adresa (format <code class="inline">%p</code>).</div>
+  </div>
+
+  <div class="quizq">
+    <div class="q">3. Niz šaljemo u funkciju kako?</div>
+    <button onclick="quiz(this,false,'e3')">f(&amp;niz, n)</button>
+    <button onclick="quiz(this,true,'e3')">f(niz, n)</button>
+    <div class="exp" id="e3">Niz je VEĆ adresa svog prvog elementa — bez <code class="inline">&amp;</code>. Ali pojedinačni element u scanf ide uz <code class="inline">&amp;</code>: <code class="inline">scanf("%d", &amp;niz[i])</code>.</div>
+  </div>
+
+  <div class="quizq">
+    <div class="q">4. Kad funkcija samo ČITA veliku strukturu, najbolje je primati:</div>
+    <button onclick="quiz(this,false,'e4')">struct S s (kopiju)</button>
+    <button onclick="quiz(this,true,'e4')">const struct S *s</button>
+    <div class="exp" id="e4">Kopija velike strukture troši memoriju i vrijeme. <code class="inline">const struct S *</code> = adresa bez kopije + obećanje da se ne piše (kompajler štiti).</div>
+  </div>
+
+  <div class="quizq">
+    <div class="q">5. <code class="inline">scanf(" %19[^\n]", s-&gt;ime)</code> — zašto BEZ <code class="inline">&amp;</code>?</div>
+    <button onclick="quiz(this,true,'e5')">jer je ime niz = već adresa</button>
+    <button onclick="quiz(this,false,'e5')">jer scanf ne treba adresu</button>
+    <div class="exp" id="e5">Niz znakova JE adresa svog početka. Brojevi traže <code class="inline">&amp;</code>: <code class="inline">&amp;s-&gt;godina</code>.</div>
+  </div>
+
+  <div class="quizq">
+    <div class="q">6. Zaokruživanje navise cjelobrojno — koliko je <code class="inline">(7 + 4 - 1) / 4</code>?</div>
+    <button onclick="quiz(this,false,'e6')">2</button>
+    <button onclick="quiz(this,true,'e6')">2 … ali formula je (x + y - 1) / y → ceil(7/4) = 2</button>
+    <div class="exp" id="e6">Trik: dodaj (y - 1) pa podijeli. 10/4 = 2 (cjelobrojno), ali bez trika 7/4 = 1 — premalo!</div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ---------- TAB NAV ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('section.tab').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  document.getElementById(b.dataset.tab).classList.add('active');
+});
+
+/* ---------- TAB 1: memorija ---------- */
+let log1 = [];
+function c1(t) { log1.push(t); document.getElementById('c1').innerText = log1.join('\n'); }
+function st1() { document.getElementById('xcell').innerText = '5'; hot('xcell'); c1(' Kutija x napravljena, sadržaj 5'); s1.disabled=true; s2.disabled=false; }
+function st2() { const p=document.getElementById('pcell'); p.innerText='0x1000'; p.classList.add('ptrhot'); document.getElementById('arr1').style.visibility='visible'; c1(' p = &x  →  u p sada lezi ADRESA 0x1000'); s2.disabled=true; s3.disabled=false; }
+function st3() { c1(' *p = 5   (pratim adresu u p, citam sadržaj)'); s3.disabled=true; s4.disabled=false; }
+function st4() { const x=document.getElementById('xcell'); x.innerText='10'; hot('xcell'); c1(' *p = 10  →  upis NA adresu → x je sada 10!'); s4.disabled=true; s5.disabled=false; }
+function st5() { c1(' x = 10   (nema linije x = 10 nikad!)'); s5.disabled=true; }
+function hot(id){ const e=document.getElementById(id); e.classList.remove('hot'); void e.offsetWidth; e.classList.add('hot'); }
+function r1(){ ['xcell','pcell'].forEach(i=>{ const e=document.getElementById(i); e.innerText='—'; e.className='val empty'; }); document.getElementById('arr1').style.visibility='hidden'; log1=[]; document.getElementById('c1').innerHTML='<span class="lbl">— ispis konzole —</span>'; ['s1','s2','s3','s4','s5'].forEach((i,k)=>{ const b=document.getElementById(i); b.disabled=(k>0); }); }
+
+/* ---------- TAB 2: funkcije ---------- */
+let mode='copy', fstepN=0, flog=[];
+function setMode(m){ mode=m; freset(); document.getElementById('md1').style.color = m==='copy'?'var(--acc)':'var(--dim)'; document.getElementById('md2').style.color = m==='addr'?'var(--acc)':'var(--dim)'; }
+function freset(){ fstepN=0; flog=[]; document.getElementById('ma').innerText='3'; document.getElementById('mb').innerText='7'; ['f1','f2'].forEach(i=>{ const e=document.getElementById(i); e.innerText='—'; e.className='val empty'; }); document.getElementById('fsteps').innerText='Izaberi način poziva gore, pa klikni "Sljedeći korak".'; document.getElementById('c2').innerHTML='<span class="lbl">— ispis maina —</span>'; document.getElementById('f1lbl').innerText = mode==='copy'?'u funkciji: prvi (kopija)':'u funkciji: prvi (ADRESA od a)'; document.getElementById('f2lbl').innerText = mode==='copy'?'u funkciji: drugi (kopija)':'u funkciji: drugi (ADRESA od b)'; }
+function fnext(){
+  const s=document.getElementById('fsteps'), e1=document.getElementById('f1'), e2=document.getElementById('f2');
+  fstepN++;
+  if(fstepN===1){ e1.innerText = mode==='copy'?'3':'&a → 3'; e1.className='val'; s.innerHTML='<b>1.</b> primljeni parametri'; }
+  else if(fstepN===2){ e2.innerText = mode==='copy'?'7':'&b → 7'; e2.className='val'; s.innerHTML='<b>2.</b> int temp = *prvi;  (temp = '+(mode==='copy'?'3':'3')+')'; }
+  else if(fstepN===3){ e1.innerText='7'; s.innerHTML='<b>3.</b> *prvi = *drugi;  → upisano 7'; }
+  else if(fstepN===4){ e2.innerText='3'; s.innerHTML='<b>4.</b> *drugi = temp;  → upisano 3'; }
+  else {
+    const A=document.getElementById('ma'), B=document.getElementById('mb');
+    if(mode==='copy'){ s.innerHTML='<b>5.</b> KRAJ: kopije su se promijenile — main ostao ISTI'; A.innerText='3'; B.innerText='7'; flog=['a=3, b=7  (nista se nije promijenilo!)']; }
+    else { s.innerHTML='<b>5.</b> KRAJ: funkcija je upisala u PRAVE kutije'; A.innerText='7'; B.innerText='3'; flog=['a=7, b=3  (zamjena uspjela!)']; }
+    flog.forEach(l=>console2(l));
+    fstepN=0;
+  }
+}
+function console2(t){ document.getElementById('c2').innerText=t; }
+
+/* ---------- TAB 3: struktura ---------- */
+let slog=[];
+function c3(t){ slog.push(t); document.getElementById('c3').innerText=slog.join('\n'); }
+function fhot(id){ const e=document.getElementById(id); e.parentElement.classList.add('hot'); setTimeout(()=>e.parentElement.classList.remove('hot'),700); }
+function ss1(){ document.getElementById('fime').innerText='Ermin'; fhot('fime'); c3('strcpy(s.ime, "Ermin")  — točka, direktno'); }
+function ss2(){ document.getElementById('fgod').innerText='1'; fhot('fgod'); c3('s.godine = 1  — točka'); }
+function ss3(){ document.getElementById('arr3').style.visibility='visible'; document.getElementById('pbx').style.visibility='visible'; c3('p = &s  →  p sada pamti adresu od s'); }
+function ss4(){ document.getElementById('fpro').innerText='8.75'; fhot('fpro'); c3('p->prosjek = 8.75  — STRIJELA: kroz pokazivač u pravu kutiju'); }
+function ss5(){ ['fime','fgod','fpro'].forEach(i=>document.getElementById(i).innerText='—'); document.getElementById('arr3').style.visibility='hidden'; document.getElementById('pbx').style.visibility='hidden'; slog=[]; document.getElementById('c3').innerHTML='<span class="lbl">— ispis —</span>'; }
+
+/* ---------- TAB 4: niz struktura ---------- */
+const gdata = [
+  {ime:'Ermin', prez:'Selimovic', a:[14,20,35]},
+  {ime:'Zerina', prez:'Selimovic', a:[20,30,45]},
+  {ime:'Ana', prez:'Ilic', a:[20,25,40]}
+];
+let gidx=0;
+function gdraw(){ const row=document.getElementById('gruparow'); row.innerHTML='';
+  for(let i=0;i<3;i++){ const d=gdata[i]; const filled=i<gidx;
+    const c=document.createElement('div'); c.className='studentcard';
+    c.innerHTML = '<div class="nm">grupa['+i+']</div>'+(filled
+      ? d.ime+' '+d.prez+'<div class="pts">'+d.a.join(' ')+'</div><div class="sum">= '+(d.a[0]+d.a[1]+d.a[2])+'</div>'
+      : '<div class="pts" style="color:#5b6780">prazna fioka</div>');
+    if(i===gidx) c.classList.add('compare');
+    row.appendChild(c); } }
+function gnext(){ if(gidx>=3){ document.getElementById('gsteps').innerHTML='Sve fioke pune — <b>unesiStudenta(&grupa[i])</b> uradilo posao'; return; }
+  const d=gdata[gidx]; gidx++; gdraw();
+  document.getElementById('gsteps').innerHTML='<b>i = '+(gidx-1)+'</b> → &grupa['+(gidx-1)+'] poslano, unutar funkcije s->ime, &s->a1...';
+  document.getElementById('c4').innerText='unesiStudenta(&grupa['+(gidx-1)+']);  /* upisano: '+d.ime+' '+d.prez+' = '+(d.a[0]+d.a[1]+d.a[2])+' */\ngrupa['+(gidx-1)+'].ukupno = '+d.a[0]+' + '+d.a[1]+' + '+d.a[2]+';'; }
+function greset(){ gidx=0; gdraw(); document.getElementById('gsteps').innerText='Petlja: for (i = 0; i < n; i++) — n = 3'; document.getElementById('c4').innerHTML='<span class="lbl">— u mainu —</span>'; }
+gdraw();
+
+/* ---------- TAB 5: sortiranje ---------- */
+const sdata = [
+  {ime:'Ana', prez:'Ilic', sum:85},
+  {ime:'Boris', prez:'Bosic', sum:65},
+  {ime:'Cara', prez:'Cara', sum:40},
+  {ime:'Dejan', prez:'Dejan', sum:90}
+];
+let sdataLive=[], sPos=[], sI=0, sJ=0, sTimer=null;
+function sreset(){ sdataLive=sdata.map(d=>({...d})); sI=0; sJ=0; if(sTimer){clearInterval(sTimer);sTimer=null;} sdraw(); document.getElementById('sortsteps').innerText='i = prolaz, j = poređenje susjeda'; document.getElementById('c5').innerHTML='<span class="lbl">— zamjene: —</span>'; }
+function sdraw(hiJ, hiJ2){ const row=document.getElementById('sortrow'); row.innerHTML='';
+  sdataLive.forEach((d,i)=>{ const c=document.createElement('div'); c.className='studentcard';
+    if(i===hiJ||i===hiJ2) c.classList.add('compare');
+    c.innerHTML='<div class="nm">['+i+']</div>'+d.ime+'<div class="pts">'+d.prez+'</div><div class="sum">= '+d.sum+'</div>';
+    row.appendChild(c); }); }
+function snext(){
+  const st=document.getElementById('sortsteps');
+  if(sI>=(sdataLive.length-1)){ st.innerHTML='<b>GOTOVO — svi prolazi urađeni, niz sortirano opadajuće!</b>';
+    sdraw(); document.querySelectorAll('#sortrow .studentcard').forEach(c=>c.classList.add('sorted')); return; }
+  if(sJ>=(sdataLive.length-1-sI)){ sI++; sJ=0; st.innerHTML='<b>prolaz '+sI+' završen — zadnjih '+sI+' mjesta sigurno!</b> → prelaz na prolaz '+(sI+1); sdraw(); return; }
+  const a=sdataLive[sJ], b=sdataLive[sJ+1];
+  st.innerHTML='<b>poređenje: s['+sJ+'].ukupno='+a.sum+'  <  s['+(sJ+1)+'].ukupno='+b.sum+'</b>  → '+((a.sum<b.sum)?'TAČNO → ZAMIJENI CIJELE fioke!':'netačno → ostaju na mjestu');
+  sdraw(sJ, sJ+1);
+  if(a.sum<b.sum){ const t=sdataLive[sJ]; sdataLive[sJ]=sdataLive[sJ+1]; sdataLive[sJ+1]=t;
+    const c5=document.getElementById('c5'); c5.innerText='zamijeni(&s['+sJ+'], &s['+(sJ+1)+']);  /* temp = *a; *a = *b; *b = temp; */\n'+(c5.innerText.startsWith('zamijeni')?c5.innerText:''); }
+  sJ++;
+  setTimeout(()=>{ if(sTimer===null) sdraw(); }, 900);
+}
+function splay(){ sreset(); sTimer=setInterval(()=>{ const before=sdataLive.map(d=>d.sum).join(','); snext(); sdraw(); const now=sdataLive.map(d=>d.sum).join(',');
+  if(sI>=(sdataLive.length-1) && sJ>=(sdataLive.length-1-sI)){ clearInterval(sTimer); sTimer=null; sdraw(); document.querySelectorAll('#sortrow .studentcard').forEach(c=>c.classList.add('sorted')); } }, 1400); }
+sreset();
+
+/* ---------- TAB 6: kviz ---------- */
+function quiz(btn, ok, expId){ btn.classList.add(ok?'correct':'wrong'); document.getElementById(expId).style.display='block';
+  btn.parentElement.querySelectorAll('button').forEach(b=>b.disabled=true); }
+</script>
+
+</body>
+</html>
